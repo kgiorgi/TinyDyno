@@ -185,7 +185,7 @@ MicStats readMic(size_t frames)
 
     while (s.frames < frames)
     {
-        size_t want = min(frames - s.frames, sizeof(buf) / 4) * 4;
+        size_t want = min<size_t>(frames - s.frames, sizeof(buf) / 4) * 4;
         size_t got = mic.readBytes((char *)buf, want);
         size_t count = got / 4;
         if (count == 0)
@@ -282,8 +282,8 @@ void testI2cScan()
 void testIna226()
 {
     uint16_t mfr = 0, die = 0;
-    bool id0k = i2cRead16(INA_ADDR, INA_MFR_ID, mfr) && i2cRead16(INA_ADDR, INA_DIE_ID, die) && mfr == 0x5449 && die == 0x2260;
-    report("ina226 id", id0k, "mfr 0x" + String(mfr, HEX) + " die 0x" + String(die, HEX) + "(expect 0x5449 0x2260)");
+    bool id0k = i2cRead16(INA_ADDR, INA_MFR_ID, mfr) && i2cRead16(INA_ADDR, INA_DIE_ID, die) && mfr == 0x5449 && (die >> 4) == 0x226;
+    report("ina226 id", id0k, "mfr 0x" + String(mfr, HEX) + " die 0x" + String(die, HEX) + "(expect 0x5449 0x226x)");
     if (!id0k)
         return;
     i2cWrite16(INA_ADDR, INA_CONFIG, INA_CONFIG_VAL);
