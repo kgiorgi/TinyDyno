@@ -6,42 +6,53 @@
 #include "esp_chip_info.h"
 #include "esp_flash.h"
 #include "esp_system.h"
+#include "esp_timer.h"
+float A[64][64];
+float B[64][64];
+float C[64][64];
+
+void mult(int n, float x[n][n], float y[n][n], float z[n][n])
+{
+    int i, j, k;
+
+    for (i = 0; i < n; i++)
+    {
+        for (j = 0; j < n; j++)
+        {
+            z[i][j] = 0;
+        }
+        for (k = 0; k < n; k++)
+        {
+            for (j = 0; j < n; j++)
+            {
+                z[i][j] += x[i][k] * y[k][j];
+            }
+        }
+    }
+}
 
 void app_main(void)
 {
     vTaskDelay(500);
-    printf("Hi\n");
-
-    esp_chip_info_t chip_info;
-    uint32_t flash_size;
-    esp_chip_info(&chip_info);
-    printf("This is %s chip with %d CPU core(s), %s%s%s%s%s%s, ",
-           CONFIG_IDF_TARGET,
-           chip_info.cores,
-           (chip_info.features & CHIP_FEATURE_WIFI_BGN) ? "WiFi" : "",
-           ((chip_info.features & CHIP_FEATURE_WIFI_BGN) && (chip_info.features & (CHIP_FEATURE_BT | CHIP_FEATURE_BLE))) ? "/" : "",
-           (chip_info.features & CHIP_FEATURE_BT) ? "BT" : "",
-           ((chip_info.features & CHIP_FEATURE_BT) && (chip_info.features & CHIP_FEATURE_BLE)) ? "/" : "",
-           (chip_info.features & CHIP_FEATURE_BLE) ? "BLE" : "",
-           (chip_info.features & CHIP_FEATURE_IEEE802154) ? ", 802.15.4 (Zigbee/Thread)" : "");
-
-    unsigned major_rev = chip_info.revision / 100;
-    unsigned minor_rev = chip_info.revision % 100;
-    if (esp_flash_get_size(NULL, &flash_size) != ESP_OK)
+    printf("\nHi\n");
+    int i, j, p;
+    for (i = 0; i < 64; i++)
     {
-        printf("Get flash size failed");
-        return;
+        for (j = 0; j < 64; j++)
+        {
+            A[i][j] = i + j;
+            B[i][j] = i + j;
+        }
     }
 
-    printf("%" PRIu32 "MB %s flash\n", flash_size / (uint32_t)(1024 * 1024),
-           (chip_info.features & CHIP_FEATURE_EMB_FLASH) ? "embedded" : "external");
-
-    printf("Minimum free heap size: %" PRIu32 " bytes\n", esp_get_minimum_free_heap_size());
-
-    for (int i = 10; i >= 0; i--)
+    for (p = 0; p < 10; p++)
     {
-        printf("Restarting in %d seconds...\n", i);
-        vTaskDelay(1000 / portTICK_PERIOD_MS);
+        int64_t start = esp_timer_get_time();
+        mult(64, A, B, C);
+        int64_t end = esp_timer_get_time();
+        printf("%" PRId64
+               "\n",
+               end - start);
     }
-    printf("Restarting now.\n");
+    printf("%f\n", C[0][0]);
 }
